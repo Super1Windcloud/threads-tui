@@ -35,11 +35,10 @@ threads --version
 3. 執行以下指令，依提示完成瀏覽器授權。
 
 ```sh
-threads auth login
 threads
 ```
 
-直接啟動會載入目前帳號最近 **20 篇**貼文。若尚未登入，可在另一個終端機完成登入後按 `r` 重新載入。輸入或輸出連接管道時，程式會改用文字表格。
+互動模式下，若尚未登入或工作階段已過期，`threads` 會自動啟動 `threads auth login`。授權成功後直接顯示目前帳號最近 **20 篇**貼文。輸入或輸出連接管道時會改用文字表格，不會自動開啟登入流程。
 
 > **選用自動回呼**　預設可手動貼回授權網址。`threads setup` 會建立本機 CA 並嘗試加入系統信任庫，可能需要管理員權限。只在接受此信任變更的裝置上執行。
 
@@ -112,7 +111,7 @@ cargo test --manifest-path threads-tui/Cargo.toml --locked
 
 ## English overview
 
-Install with `cargo install threads-tui --locked`. Configure your Meta Threads app with the redirect URI `https://localhost:8420/callback`, then run `threads auth login` and `threads`. Browse your 20 most recent posts with `j` and `k`, press Enter to read, and quit with `q`. Use `threads publish draft.md --dry-run` to preview a Markdown post locally.
+Install with `cargo install threads-tui --locked`. Configure your Meta Threads app with the redirect URI `https://localhost:8420/callback`, then run `threads`. Interactive mode starts OAuth automatically when you are signed out or your session has expired. Browse your 20 most recent posts with `j` and `k`, press Enter to read, and quit with `q`. Use `threads publish draft.md --dry-run` to preview a Markdown post locally.
 
 ## 授權
 

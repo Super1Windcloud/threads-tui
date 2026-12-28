@@ -1,5 +1,5 @@
 use crate::api::{client::ThreadsClient, types::Post};
-use crate::{config::Config, display, error::AppError};
+use crate::{commands, config::Config, display, error::AppError};
 use ratatui::{
     DefaultTerminal, Frame,
     crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
@@ -18,31 +18,78 @@ const ACCENT: Color = Color::Cyan;
 
 pub async fn run(mut config: Config) -> anyhow::Result<()> {
     if !io::stdout().is_terminal() || !io::stdin().is_terminal() {
-        let posts = fetch(&config).await.map_err(anyhow::Error::msg)?;
+        let posts = fetch(&config).await?;
         display::print_posts_table(&posts);
         return Ok(());
     }
-    let mut terminal = ratatui::try_init()?;
-    let result = browse(&mut terminal, &mut config).await;
-    ratatui::try_restore()?;
-    result
-}
 
-async fn fetch(config: &Config) -> Result<Vec<Post>, &'static str> {
-    let (user, token) = config
-        .require_auth()
-        .map_err(|_| "Sign in to see your posts")?;
-    let client = ThreadsClient::new(token);
-    match tokio::time::timeout(Duration::from_secs(20), client.get_posts(user, LIMIT)).await {
-        Ok(Ok(response)) => Ok(response.data),
-        Ok(Err(AppError::MetaApi { code: 190, .. })) => Err("Session expired"),
-        Ok(Err(AppError::MetaApi { code: 4, .. })) => Err("Rate limit reached. Try again later."),
-        Ok(Err(_)) => Err("Could not load posts. Check your connection or account permissions."),
-        Err(_) => Err("Request timed out. Press r to retry."),
+    let mut login = needs_login(&config);
+    loop {
+        if login {
+            commands::auth::login(&mut config).await?;
+            anyhow::ensure!(
+                !needs_login(&config),
+                "Login did not return a valid session"
+            );
+        }
+
+        let mut terminal = ratatui::try_init()?;
+        let result = browse(&mut terminal, &mut config, login).await;
+        ratatui::try_restore()?;
+        match result? {
+            Exit::Quit => return Ok(()),
+            Exit::Login => login = true,
+        }
     }
 }
 
-async fn browse(terminal: &mut DefaultTerminal, config: &mut Config) -> anyhow::Result<()> {
+fn needs_login(config: &Config) -> bool {
+    let Ok((user, token)) = config.require_auth() else {
+        return true;
+    };
+    user.trim().is_empty()
+        || token.trim().is_empty()
+        || config
+            .expires_at
+            .as_deref()
+            .and_then(|value| chrono::DateTime::parse_from_rfc3339(value).ok())
+            .is_some_and(|expiry| expiry <= chrono::Utc::now())
+}
+
+#[derive(Debug, thiserror::Error)]
+enum FetchError {
+    #[error("Session unavailable. Run threads auth login.")]
+    Login,
+    #[error("{0}")]
+    Message(&'static str),
+}
+
+async fn fetch(config: &Config) -> Result<Vec<Post>, FetchError> {
+    let (user, token) = config.require_auth().map_err(|_| FetchError::Login)?;
+    let client = ThreadsClient::new(token);
+    match tokio::time::timeout(Duration::from_secs(20), client.get_posts(user, LIMIT)).await {
+        Ok(Ok(response)) => Ok(response.data),
+        Ok(Err(AppError::MetaApi { code: 190, .. })) => Err(FetchError::Login),
+        Ok(Err(AppError::MetaApi { code: 4, .. })) => {
+            Err(FetchError::Message("Rate limit reached. Try again later."))
+        }
+        Ok(Err(_)) => Err(FetchError::Message(
+            "Could not load posts. Check your connection or account permissions.",
+        )),
+        Err(_) => Err(FetchError::Message("Request timed out. Press r to retry.")),
+    }
+}
+
+enum Exit {
+    Quit,
+    Login,
+}
+
+async fn browse(
+    terminal: &mut DefaultTerminal,
+    config: &mut Config,
+    mut just_logged_in: bool,
+) -> anyhow::Result<Exit> {
     let mut page = Page::default();
     loop {
         page.status = "Loading posts…";
@@ -55,14 +102,16 @@ async fn browse(terminal: &mut DefaultTerminal, config: &mut Config) -> anyhow::
                     result = &mut request => {
                         match result {
                             Ok(posts) => page.replace(posts),
-                            Err(message) => page.status = message,
+                            Err(FetchError::Login) if !just_logged_in => return Ok(Exit::Login),
+                            Err(FetchError::Login) => return Err(FetchError::Login.into()),
+                            Err(FetchError::Message(message)) => page.status = message,
                         }
                         break;
                     }
                     _ = tokio::time::sleep(Duration::from_millis(60)) => {
                         if event::poll(Duration::ZERO)? {
                             if page.input()? == Action::Quit {
-                                return Ok(());
+                                return Ok(Exit::Quit);
                             }
                             terminal.draw(|f| page.draw(f))?;
                         }
@@ -73,13 +122,17 @@ async fn browse(terminal: &mut DefaultTerminal, config: &mut Config) -> anyhow::
         loop {
             terminal.draw(|f| page.draw(f))?;
             match page.input()? {
-                Action::Quit => return Ok(()),
+                Action::Quit => return Ok(Exit::Quit),
                 Action::Refresh => {
                     let next = Config::load()?;
-                    if next.user_id != config.user_id || !next.is_authenticated() {
+                    just_logged_in = false;
+                    if next.user_id != config.user_id {
                         page = Page::default();
                     }
                     *config = next;
+                    if needs_login(config) {
+                        return Ok(Exit::Login);
+                    }
                     break;
                 }
                 Action::Draw => {}
@@ -188,15 +241,9 @@ impl Page {
         frame.render_widget(Line::from(help).fg(ACCENT), footer);
 
         if count == 0 {
-            let login = if matches!(self.status, "Sign in to see your posts" | "Session expired") {
-                let exe = std::env::args_os().next().unwrap_or_default();
-                format!("\n\n{} auth login", exe.to_string_lossy())
-            } else {
-                String::new()
-            };
             let center = Layout::vertical([Fill(1), Length(4), Fill(1)]).split(body)[1];
             frame.render_widget(
-                Paragraph::new(format!("{}{login}", self.status))
+                Paragraph::new(self.status)
                     .centered()
                     .wrap(Wrap { trim: false }),
                 center,
@@ -281,6 +328,24 @@ fn content(post: &Post) -> &str {
 mod tests {
     use super::*;
     use ratatui::{Terminal, backend::TestBackend};
+
+    #[test]
+    fn login_required_for_missing_blank_or_expired_credentials() {
+        let mut config = Config::default();
+        assert!(needs_login(&config));
+        config.user_id = Some("123".into());
+        assert!(needs_login(&config));
+        config.access_token = Some(" ".into());
+        assert!(needs_login(&config));
+        config.access_token = Some("test".into());
+        assert!(!needs_login(&config));
+        config.expires_at = Some("2000-01-01T00:00:00Z".into());
+        assert!(needs_login(&config));
+        config.expires_at = Some("2100-01-01T00:00:00Z".into());
+        assert!(!needs_login(&config));
+        config.user_id = None;
+        assert!(needs_login(&config));
+    }
 
     fn sample() -> Vec<Post> {
         serde_json::from_str(
