@@ -1,6 +1,6 @@
 [package]
 name = "threads-cli"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.100"
 description = "Browse your Threads posts in a terminal UI and manage drafts, publishing, and insights from the command line."

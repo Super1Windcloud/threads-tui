@@ -1,6 +1,6 @@
 # Threads TUI
 
-[![Rust](https://img.shields.io/badge/Rust-1.100%2B-995126?logo=rust)](https://www.rust-lang.org/) [![crates.io](https://img.shields.io/crates/v/threads-tui?color=087f75)](https://crates.io/crates/threads-tui) [![Source](https://img.shields.io/badge/GitHub-threads--tui-24292f?logo=github)](https://github.com/Super1Windcloud/threads-tui)
+[![Rust](https://img.shields.io/badge/Rust-1.100%2B-995126?logo=rust)](https://www.rust-lang.org/) [![crates.io](https://img.shields.io/crates/v/threads-cli?color=087f75)](https://crates.io/crates/threads-cli) [![Source](https://img.shields.io/badge/GitHub-threads--tui-24292f?logo=github)](https://github.com/Super1Windcloud/threads-tui)
 
 **在終端機閱讀自己的 Threads 貼文。** 用方向鍵瀏覽近況，用 Markdown 寫草稿，在發布前先預覽。
 
@@ -26,7 +26,7 @@
 需要 Rust 1.100 或更新版本。安裝後的執行檔名稱為 `threads`。
 
 ```sh
-cargo install threads-tui --locked
+cargo install threads-cli --locked
 threads --version
 ```
 
@@ -111,7 +111,7 @@ cargo test --manifest-path threads-tui/Cargo.toml --locked
 
 ## English overview
 
-Install with `cargo install threads-tui --locked`. Configure your Meta Threads app with the redirect URI `https://localhost:8420/callback`, then run `threads`. Interactive mode starts OAuth automatically when you are signed out or your session has expired. Browse your 20 most recent posts with `j` and `k`, press Enter to read, and quit with `q`. Use `threads publish draft.md --dry-run` to preview a Markdown post locally.
+Install with `cargo install threads-cli --locked`. Configure your Meta Threads app with the redirect URI `https://localhost:8420/callback`, then run `threads`. Interactive mode starts OAuth automatically when you are signed out or your session has expired. Browse your 20 most recent posts with `j` and `k`, press Enter to read, and quit with `q`. Use `threads publish draft.md --dry-run` to preview a Markdown post locally.
 
 ## 授權
 
