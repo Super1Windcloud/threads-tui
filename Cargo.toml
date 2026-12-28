@@ -6,6 +6,7 @@ rust-version = "1.100"
 description = "Browse your Threads posts in a terminal UI and manage drafts, publishing, and insights from the command line."
 repository = "https://github.com/Super1Windcloud/threads-tui"
 readme = "README.md"
+license-file = "LICENSE"
 keywords = ["threads", "tui", "cli", "social", "terminal"]
 categories = ["command-line-utilities"]
 include = ["src/**/*.rs", "Cargo.toml", "Cargo.lock", "README.md", "LICENSE"]
