@@ -2166,7 +2166,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "threads-tui"
+name = "threads-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
