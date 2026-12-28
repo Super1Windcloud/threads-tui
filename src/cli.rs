@@ -1,12 +1,12 @@
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "threads-cli")]
-#[command(about = "CLI tool for interacting with Meta's Threads platform")]
+#[command(name = env!("CARGO_BIN_NAME"))]
+#[command(about = "Browse your Threads posts interactively or run a command")]
 #[command(version)]
 pub struct Cli {
     #[command(subcommand)]
-    pub command: Commands,
+    pub command: Option<Commands>,
 
     /// Config directory path
     #[arg(long, global = true)]
@@ -72,7 +72,7 @@ pub enum Commands {
     },
     /// Set up local CA for automatic OAuth login
     Setup,
-    /// Check for updates and upgrade threads-cli
+    /// Check for updates and upgrade threads
     Update,
 }
 

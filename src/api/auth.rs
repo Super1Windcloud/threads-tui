@@ -81,7 +81,7 @@ pub async fn login(config: &mut Config) -> Result<()> {
     } else {
         println!(
             "\n  {}",
-            "Tip: Run `threads-cli setup` for automatic login (installs local CA).".dimmed()
+            "Tip: Run `threads setup` for automatic login (installs local CA).".dimmed()
         );
         manual_paste_code(&auth_url)?
     };
@@ -381,7 +381,7 @@ pub async fn get_valid_token(config: &mut Config) -> Result<String> {
     let expires_at = config
         .expires_at
         .as_ref()
-        .ok_or_else(|| AppError::Auth("Not authenticated. Run: threads-cli auth login".into()))?;
+        .ok_or_else(|| AppError::Auth("Not authenticated. Run: threads auth login".into()))?;
 
     let expires = chrono::DateTime::parse_from_rfc3339(expires_at)
         .map_err(|e| AppError::Auth(format!("Invalid expiry date: {}", e)))?;

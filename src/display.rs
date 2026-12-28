@@ -163,7 +163,7 @@ pub fn print_auth_status_expiry(expiry: Option<&str>) {
     match expiry {
         Some("expired") => {
             println!("  {} {}", "Token:".bold().cyan(), "expired".red());
-            println!("    Run {} to re-authenticate.", "threads-cli auth login".cyan());
+            println!("    Run {} to re-authenticate.", "threads auth login".cyan());
         }
         Some(e) => {
             println!("  {} expires in {}", "Token:".bold().cyan(), e.green());

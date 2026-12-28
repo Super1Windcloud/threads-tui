@@ -1,193 +1,119 @@
-# threads-cli
+# Threads TUI
 
-用 Rust 打造的 Threads CLI 工具，直接在終端機管理 Meta Threads 平台內容。
+[![Rust](https://img.shields.io/badge/Rust-1.100%2B-995126?logo=rust)](https://www.rust-lang.org/) [![Source](https://img.shields.io/badge/GitHub-threads--tui-24292f?logo=github)](https://github.com/Super1Windcloud/threads-tui)
 
-## 功能
+**在終端機閱讀自己的 Threads 貼文。** 用方向鍵瀏覽近況，用 Markdown 寫草稿，在發布前先預覽。
 
-- **OAuth 2.0 認證** — 本地 HTTPS 回調自動完成授權，手動貼 URL 作為 fallback，自動刷新 Token
-- **草稿管理** — Markdown + YAML frontmatter 撰寫草稿
-- **發布貼文** — 文字、圖片貼文，發布前可預覽與確認
-- **多貼文串** — `---` 分隔多篇貼文，自動串連發布
-- **數據查詢** — 貼文列表、回覆、洞察數據（views / likes / replies / reposts / quotes）
-- **個人檔案** — 使用者名稱、簡介、追蹤者數量
-- **排程發文** — 預約未來時間發布
-- **自我更新** — `threads-cli update` 一鍵升級至最新版本
+[快速開始](#快速開始) · [鍵盤操作](#鍵盤操作) · [發文流程](#發文流程) · [指令速查](#指令速查) · [English overview](#english-overview)
 
-## 安裝
-
-### 一鍵安裝（macOS / Linux）
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/pukpuklouis/threads-cli/main/install.sh | sh
+```text
+ Threads   My posts  2/3
+╭─ Recent ─────────────────────╮╭─ Post ───────────────────────────────────────────╮
+│  2026-12-27  Morning notes   ││ 2026-12-26T18:42:00+0000                         │
+│› 2026-12-26  A quieter desk  ││                                                  │
+│  2026-12-25  A winter walk   ││ A quieter desk                                   │
+│                              ││ Today I moved my writing into the terminal.       │
+│                              ││                                                  │
+│                              ││ ID  123456789                                    │
+╰──────────────────────────────╯╰──────────────────────────────────────────────────╯
+ ↑↓ Select   Enter Read   r Refresh   q Quit
 ```
 
-支援 `INSTALL_DIR` 環境變數自訂安裝路徑（預設 `~/.local/bin`）。
+*介面示意，使用虛構貼文。寬螢幕並排顯示清單與內文，窄螢幕按 Enter 閱讀全文。*
 
-### 從原始碼建構
+## 快速開始
 
-需要 Rust 1.100+（專案固定使用 1.100.1） 和 Cargo。
+需要 Rust 1.100 或更新版本。安裝後的執行檔名稱為 `threads`。
 
-```bash
-git clone https://github.com/pukpuklouis/threads-cli.git
-cd threads-cli
-cargo build --release
+```sh
+cargo install --path . --locked
+threads --version
 ```
 
-編譯後的執行檔位於 `target/release/threads-cli`。
+1. 在 [Meta for Developers](https://developers.facebook.com/) 建立應用程式，加入 Threads API，取得 App ID 與 App Secret。
+2. 將 OAuth 回呼網址設為 `https://localhost:8420/callback`。
+3. 執行以下指令，依提示完成瀏覽器授權。
 
-```bash
-# 複製到 PATH
-cp target/release/threads-cli /usr/local/bin/
+```sh
+threads auth login
+threads
 ```
 
-## 設定
+直接啟動會載入目前帳號最近 **20 篇**貼文。若尚未登入，可在另一個終端機完成登入後按 `r` 重新載入。輸入或輸出連接管道時，程式會改用文字表格。
 
-### 1. 建立 Meta 應用程式
+> **選用自動回呼**　預設可手動貼回授權網址。`threads setup` 會建立本機 CA 並嘗試加入系統信任庫，可能需要管理員權限。只在接受此信任變更的裝置上執行。
 
-前往 [Meta for Developers](https://developers.facebook.com/) 建立 Threads 應用程式，取得 **Threads Client ID** 和 **Threads Secret**。
+## 鍵盤操作
 
-在應用程式的 Threads API 設定中，加入以下 OAuth Redirect URI：
+| 按鍵 | 功能 |
+| --- | --- |
+| `↑` / `↓` 或 `k` / `j` | 上一篇 / 下一篇 |
+| `Home` / `End` | 第一篇 / 最後一篇 |
+| `Enter` | 切換全文與清單 |
+| `PgUp` / `PgDn` | 在內文區捲動長文 |
+| `r` | 重新讀取設定與貼文，盡量保留目前選取的貼文 |
+| `Esc` | 關閉全文，在清單中則離開 |
+| `q` / `Ctrl+C` | 離開 |
 
-```
-https://localhost:8420/callback
-```
+## 發文流程
 
-### 2. 安裝本地 CA（推薦）
+先建立一份 Markdown 檔案，即可在未登入時試用預覽功能。
 
-```bash
-threads-cli setup
-```
-
-此命令會產生本地 Certificate Authority 並安裝到系統信任 store，讓 OAuth 登入流程全自動完成（瀏覽器授權後自動接收 callback，無需手動複製 URL）。
-
-- **macOS** — 安裝到 Keychain（需要 sudo）
-- **Linux** — 安裝到 `/usr/local/share/ca-certificates/`（需要 sudo）
-- **Windows** — 安裝到 Root certificate store（需要管理員權限）
-
-> 如果略過此步驟，`threads-cli auth login` 會自動 fallback 到手動貼 URL 模式。
-
-### 3. 登入
-
-```bash
-threads-cli auth login
-```
-
-首次登入會提示輸入 App ID 和 App Secret，之後開啟瀏覽器完成授權。Token 安全儲存在 `~/.threads-cli/config.json`（權限 0600）。
-
-## 使用方式
-
-### 認證管理
-
-```bash
-threads-cli auth login    # OAuth 登入
-threads-cli auth logout   # 登出
-threads-cli auth status   # 查看認證狀態
-```
-
-### 草稿管理
-
-```bash
-threads-cli draft new "我的貼文"   # 建立新草稿
-threads-cli draft list             # 列出所有草稿
-threads-cli draft delete <檔案>    # 刪除草稿
-```
-
-草稿是 Markdown 檔案，支援 YAML frontmatter：
-
-```markdown
+```sh
+cat > draft.md <<'EOF'
 ---
-title: "我的貼文"
-image: "https://example.com/photo.jpg"
-alt: "圖片描述"
-created: "2026-04-11T10:00:00Z"
+title: "週末散步"
 ---
 
-這是貼文內容（最多 500 字元）
+今天沿著河岸散步，遇見了今年第一群候鳥。
+EOF
+
+threads publish draft.md --dry-run
 ```
 
-### 發布貼文
+確認內容後執行 `threads publish draft.md`，程式會在送出前再次確認。若要附圖，可在 YAML 區塊加入 `image: "https://example.com/photo.jpg"`。發布成功後，位於草稿目錄的檔案會移至封存目錄。
 
-```bash
-threads-cli publish draft.md           # 發布（需確認）
-threads-cli publish draft.md --yes     # 跳過確認
-threads-cli publish draft.md --dry-run # 預覽但不發布
+要發布多篇串文，請在各段之間插入獨立一行的 `---`，再執行 `threads thread series.md --dry-run` 預覽。移除 `--dry-run` 即可進入發布流程。
+
+## 指令速查
+
+| 操作 | 指令 |
+| --- | --- |
+| 查看登入狀態或登出 | `threads auth status` · `threads auth logout` |
+| 建立、列出、刪除草稿 | `threads draft new "標題"` · `threads draft list` · `threads draft delete FILE` |
+| 列出最近的貼文 | `threads posts list --limit 10` |
+| 篩選本次取得的貼文 | `threads posts list --limit 20 --since 2026-04-01` |
+| 查看單篇或回覆 | `threads posts get ID` · `threads posts replies ID` |
+| 個人檔案與貼文洞察 | `threads profile` · `threads insights ID` |
+| 記錄 UTC 排程 | `threads schedule draft.md "2030-01-01 09:00:00"` |
+| 查看所有選項 | `threads --help` |
+
+請用 `posts list` 顯示的數字 ID 查詢貼文。排程指令目前只會寫入 `scheduled.json`，尚無背景程序在指定時間自動發布。
+
+## 設定與開發
+
+預設目錄為 `~/.threads-cli/`。使用 `threads --config-dir PATH` 可指定其他目錄，優先於環境變數 `THREADS_CLI_CONFIG_DIR`。
+
+| 路徑 | 用途 |
+| --- | --- |
+| `config.json` | 帳號、App Secret 與存取權杖，以明文儲存 |
+| `drafts/` · `archive/` | 草稿與已發布的封存檔 |
+| `ca.pem` · `ca-key.pem` | 選用的本機 CA 憑證與私鑰 |
+
+請勿分享設定檔、私鑰或授權回呼網址。
+
+從原始碼執行時，專案使用 Rust 1.100.1。
+
+```sh
+git clone https://github.com/Super1Windcloud/threads-tui.git
+cargo run --manifest-path threads-tui/Cargo.toml --locked
+cargo test --manifest-path threads-tui/Cargo.toml --locked
 ```
 
-發布後草稿會自動歸檔到 `~/.threads-cli/archive/`。
+## English overview
 
-### 發布多貼文串
-
-建立一個以 `---` 分隔的檔案：
-
-```
-第一篇貼文的內容
-
----
-
-第二篇貼文的內容
-![圖片描述](https://example.com/img.jpg)
-
----
-
-第三篇貼文的內容
-```
-
-```bash
-threads-cli thread thread.md
-```
-
-每篇貼文會依序發布，自動以 `reply_to_id` 串連，貼文間隔 1 秒以避免速率限制。
-
-### 查看貼文
-
-```bash
-threads-cli posts list              # 最近 5 則貼文
-threads-cli posts list --limit 10   # 最近 10 則貼文
-threads-cli posts list --since 2026-04-01  # 篩選日期
-threads-cli posts get <ID或URL>      # 查看單一貼文
-threads-cli posts replies <ID>       # 查看回覆
-```
-
-### 個人檔案與洞察
-
-```bash
-threads-cli profile          # 顯示個人檔案
-threads-cli insights <ID>    # 顯示貼文洞察數據
-```
-
-### 排程發文
-
-```bash
-threads-cli schedule draft.md "2026-04-12 09:00:00"
-```
-
-### 自我更新
-
-```bash
-threads-cli update    # 檢查最新版本並升級
-```
-
-自動從 GitHub Releases 下載最新版 binary 並替換目前執行檔。支援 macOS / Linux（amd64 / arm64）。
-
-## 設定檔
-
-設定檔位於 `~/.threads-cli/config.json`，可透過環境變數 `THREADS_CLI_CONFIG_DIR` 自訂路徑。
-
-本地 CA 憑證儲存在 `~/.threads-cli/ca.pem` 和 `~/.threads-cli/ca-key.pem`。
-
-## 技術架構
-
-| 元件 | 技術 |
-|------|------|
-| CLI 框架 | clap 4 |
-| 非同步執行 | tokio |
-| HTTP 客戶端 | reqwest（rustls + AWS-LC） |
-| 序列化 | serde + serde_json |
-| 終端表格 | comfy-table |
-| 終端色彩 | colored |
-| OAuth HTTPS | rcgen + tokio-rustls + rustls |
-| 日期時間 | chrono |
+Install with `cargo install --path . --locked`. Configure your Meta Threads app with the redirect URI `https://localhost:8420/callback`, then run `threads auth login` and `threads`. Browse your 20 most recent posts with `j` and `k`, press Enter to read, and quit with `q`. Use `threads publish draft.md --dry-run` to preview a Markdown post locally.
 
 ## 授權
 
-MIT License
+[LICENSE](https://github.com/Super1Windcloud/threads-tui/blob/main/LICENSE)

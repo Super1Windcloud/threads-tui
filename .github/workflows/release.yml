@@ -54,13 +54,13 @@ jobs:
       - name: Prepare binary (Unix)
         if: runner.os != 'Windows'
         run: |
-          cp target/${{ matrix.target }}/release/threads-cli ${{ matrix.artifact }}
+          cp target/${{ matrix.target }}/release/threads ${{ matrix.artifact }}
           chmod +x ${{ matrix.artifact }}
 
       - name: Prepare binary (Windows)
         if: runner.os == 'Windows'
         run: |
-          cp target/${{ matrix.target }}/release/threads-cli.exe ${{ matrix.artifact }}
+          cp target/${{ matrix.target }}/release/threads.exe ${{ matrix.artifact }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

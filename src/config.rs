@@ -109,7 +109,7 @@ impl Config {
         match (&self.user_id, &self.access_token) {
             (Some(uid), Some(token)) => Ok((uid, token)),
             _ => Err(crate::error::AppError::Auth(
-                "Not authenticated. Run: threads-cli auth login".into(),
+                "Not authenticated. Run: threads auth login".into(),
             )),
         }
     }

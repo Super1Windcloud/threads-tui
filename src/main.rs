@@ -5,6 +5,7 @@ mod config;
 mod display;
 mod drafts;
 mod error;
+mod tui;
 
 use clap::Parser;
 use cli::{AuthAction, Commands, DraftAction, PostsAction};
@@ -17,7 +18,7 @@ async fn main() -> anyhow::Result<()> {
     // Setup logging
     if cli.verbose {
         tracing_subscriber::fmt()
-            .with_env_filter("threads_cli=debug")
+            .with_env_filter(concat!(env!("CARGO_CRATE_NAME"), "=debug"))
             .init();
     }
 
@@ -27,7 +28,11 @@ async fn main() -> anyhow::Result<()> {
 
     let mut config = Config::load()?;
 
-    match cli.command {
+    let Some(command) = cli.command else {
+        return tui::run(config).await;
+    };
+
+    match command {
         Commands::Auth { action } => match action {
             AuthAction::Login => commands::auth::login(&mut config).await?,
             AuthAction::Logout => commands::auth::logout(&mut config).await?,

@@ -86,7 +86,7 @@ pub fn load_ca_for_signing() -> Result<rcgen::Issuer<'static, rcgen::KeyPair>> {
     let (_, ca_key_path) = ca_paths();
     if !ca_key_path.exists() {
         return Err(AppError::Auth(
-            "CA not initialized. Run `threads-cli setup` first.".into(),
+            "CA not initialized. Run `threads setup` first.".into(),
         ));
     }
 

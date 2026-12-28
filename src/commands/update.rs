@@ -51,7 +51,7 @@ pub async fn run() -> Result<()> {
         .find(|a| a.name == artifact)
         .ok_or_else(|| {
             AppError::Update(format!(
-                "No binary available for {}. Open an issue at https://github.com/pukpuklouis/threads-cli/issues",
+                "No binary available for {}. Open an issue at https://github.com/Super1Windcloud/threads-tui/issues",
                 artifact
             ))
         })?;
@@ -67,7 +67,7 @@ pub async fn run() -> Result<()> {
 async fn fetch_latest_release() -> Result<GithubRelease> {
     let client = reqwest::Client::new();
     let response = client
-        .get("https://api.github.com/repos/pukpuklouis/threads-cli/releases/latest")
+        .get("https://api.github.com/repos/Super1Windcloud/threads-tui/releases/latest")
         .header(
             "User-Agent",
             format!("threads-cli/{}", env!("CARGO_PKG_VERSION")),

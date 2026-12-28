@@ -9,12 +9,12 @@ fn meta_error_user_message(code: u32, subcode: Option<u32>, message: &str) -> St
     match (code, subcode) {
         (100, Some(33)) | (100, Some(0)) => {
             format!(
-                "Post not found or your token lacks permission. Run `threads-cli auth status` to check your token. (Meta: {})",
+                "Post not found or your token lacks permission. Run `threads auth status` to check your token. (Meta: {})",
                 message
             )
         }
         (190, _) => {
-            "Token expired. Run `threads-cli auth login` to re-authenticate.".to_string()
+            "Token expired. Run `threads auth login` to re-authenticate.".to_string()
         }
         (4, _) => {
             "API rate limit exceeded. Wait and try again.".to_string()

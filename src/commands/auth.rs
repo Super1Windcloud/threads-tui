@@ -19,7 +19,7 @@ pub async fn logout(config: &mut Config) -> Result<()> {
 pub async fn status(config: &Config) -> Result<()> {
     if !config.is_authenticated() {
         display::print_error("Not authenticated");
-        println!("  Run {} to login", "threads-cli auth login".cyan());
+        println!("  Run {} to login", "threads auth login".cyan());
         return Ok(());
     }
 

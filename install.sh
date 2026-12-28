@@ -1,12 +1,12 @@
 #!/usr/bin/env sh
-# threads-cli install script
-# Usage: curl -fsSL https://raw.githubusercontent.com/pukpuklouis/threads-cli/main/install.sh | sh
-#    or: wget -qO- https://raw.githubusercontent.com/pukpuklouis/threads-cli/main/install.sh | sh
+# threads install script
+# Usage: curl -fsSL https://raw.githubusercontent.com/Super1Windcloud/threads-tui/main/install.sh | sh
+#    or: wget -qO- https://raw.githubusercontent.com/Super1Windcloud/threads-tui/main/install.sh | sh
 
 set -e
 
-REPO="pukpuklouis/threads-cli"
-BINARY="threads-cli"
+REPO="Super1Windcloud/threads-tui"
+BINARY="threads"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
 
 # --- Detect OS and Arch ---
@@ -35,7 +35,7 @@ detect_platform() {
 
 # --- Download ---
 download() {
-    ARTIFACT="${BINARY}-${OS}-${ARCH}"
+    ARTIFACT="threads-cli-${OS}-${ARCH}"
     URL="https://github.com/${REPO}/releases/latest/download/${ARTIFACT}"
 
     if command -v curl >/dev/null 2>&1; then
@@ -49,7 +49,7 @@ download() {
 }
 
 # --- Main ---
-echo "threads-cli installer"
+echo "threads installer"
 
 detect_platform
 echo "  Platform: ${OS}/${ARCH}"
